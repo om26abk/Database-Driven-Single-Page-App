@@ -39,3 +39,19 @@ WHERE post_type = 'page'
 -- The starter hid posts with "food" in the title. A student on a budget
 -- may want cheap and healthy eating tips, so this rule is switched off.
 -- UPDATE posts SET isPublic = 0 WHERE LOWER(title) LIKE '%food%';
+
+-- Enrichment: a new "Budget" category that gathers every post about free
+-- activities, pay as you go options and student discounts. My persona's main
+-- worry is cost, and this cost information was spread across three separate
+-- tags, so grouping it makes it easy to find in one click.
+INSERT INTO terms (site_id, term_id, kind, name, slug, description, parent)
+VALUES ('site4', 9001, 'category', 'Budget', 'budget',
+        'Free activities, pay as you go options and student discounts', 0);
+
+INSERT INTO post_terms (site_id, post_id, term_id, kind)
+SELECT DISTINCT 'site4', p.id, 9001, 'category'
+FROM posts p
+JOIN post_terms pt ON pt.site_id = p.site_id AND pt.post_id = p.id
+JOIN terms t ON t.site_id = pt.site_id AND t.term_id = pt.term_id AND t.kind = pt.kind
+WHERE p.site_id = 'site4'
+  AND t.name IN ('Free Activities', 'Pay As You Go', 'Student Discounts');
