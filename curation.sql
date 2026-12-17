@@ -55,3 +55,35 @@ JOIN post_terms pt ON pt.site_id = p.site_id AND pt.post_id = p.id
 JOIN terms t ON t.site_id = pt.site_id AND t.term_id = pt.term_id AND t.kind = pt.kind
 WHERE p.site_id = 'site4'
   AND t.name IN ('Free Activities', 'Pay As You Go', 'Student Discounts');
+
+-- Widening the Budget category: posts from the other sites that are about
+-- free, cheap or affordable activities. Each site has its own list of terms,
+-- so the Budget term is created for site1, site3 and site5 as well.
+-- Left out on purpose: post 2396 on site1 (aimed at families), post 1137
+-- on site1 (only matched because it contains a pound sign), and the gym
+-- posts for Lutton, St Albans and Borehamwood (too far from Hatfield for
+-- a student without a car).
+-- Included after checking the content: post 154 on site5 (NRG Gym Hatfield,
+-- memberships from 24.95 pounds a month) and post 1298 on site1 (a student
+-- discount banner offering 30% off gym memberships).
+INSERT INTO terms (site_id, term_id, kind, name, slug, description, parent)
+VALUES
+  ('site1', 9001, 'category', 'Budget', 'budget',
+   'Free activities, pay as you go options and student discounts', 0),
+  ('site3', 9001, 'category', 'Budget', 'budget',
+   'Free activities, pay as you go options and student discounts', 0),
+  ('site5', 9001, 'category', 'Budget', 'budget',
+   'Free activities, pay as you go options and student discounts', 0);
+
+INSERT INTO post_terms (site_id, post_id, term_id, kind)
+VALUES
+  ('site1', 2537, 9001, 'category'),
+  ('site1', 2524, 9001, 'category'),
+  ('site1', 2388, 9001, 'category'),
+  ('site1', 2060, 9001, 'category'),
+  ('site1', 1171, 9001, 'category'),
+  ('site1', 76,   9001, 'category'),
+  ('site1', 1298, 9001, 'category'),
+  ('site3', 458,  9001, 'category'),
+  ('site4', 433,  9001, 'category'),
+  ('site5', 154,  9001, 'category');
