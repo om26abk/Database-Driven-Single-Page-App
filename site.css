@@ -1,137 +1,144 @@
-/* starter.css — given, small set of variables + card/grid/pill primitives.
-   Feel free to override or extend any of this; it's a starting point, not a contract. */
+/* site.css: visual design for "Active on a Budget", a guide for
+   University of Hertfordshire students. Designed for phones first, then
+   widened for tablets and laptops with the media queries at the bottom. */
 
+/* ---------- Colours and sizes: change these to change the whole look ---------- */
 :root {
-  --bg: #f4f7f1;
+  --bg: #f4f9f6;
   --panel: #ffffff;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --border: #dfe7d7;
-  --green: #2f7d4a;
-  --green-soft: #eaf5ee;
-  --blue: #1d4ed8;
-  --blue-soft: #e0ebff;
-  --amber: #b45309;
-  --amber-soft: #fef3c7;
+  --text: #16302b;
+  --muted: #5b706b;
+  --border: #d5e5de;
+  --primary: #0f766e;        /* teal: headings, category buttons */
+  --primary-soft: #e0f2ef;
+  --accent: #c2410c;         /* orange: source-site buttons and badges */
+  --accent-soft: #fff0e0;
+  --radius: 14px;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 main {
   max-width: 1100px;
-  margin: 32px auto;
-  padding: 0 20px 40px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
 }
 
+/* ---------- Heading area ---------- */
 h1 {
-  margin: 0 0 12px;
-  font-size: 2.1rem;
+  margin: 0 0 8px;
+  font-size: 2rem;
+  line-height: 1.15;
+  color: var(--primary);
 }
 
 .subtitle {
+  margin-bottom: 8px;
+  font-size: 1.05rem;
   color: var(--muted);
-  margin-bottom: 10px;
 }
 
 .status-line {
+  margin-bottom: 16px;
+  font-size: 0.8rem;
   color: var(--muted);
-  font-size: 0.9rem;
-  margin-bottom: 22px;
 }
 
 .status-line.error {
-  color: #b91c1c;
+  color: #b42318;
+  font-weight: 600;
 }
 
-/* Card: a single content block (e.g. one post/page). */
-.card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 22px 24px;
-  margin-bottom: 20px;
-}
-
-.card h2 {
-  margin: 0 0 6px;
-  font-size: 1.3rem;
-}
-
-.card .meta {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-bottom: 12px;
-}
-
-/* Grid: lay several cards out side by side. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-/* Pill: small rounded label/button, e.g. for filters or tags. */
-.pill {
-  display: inline-block;
-  border: 1px solid var(--border);
-  background: var(--green-soft);
-  color: var(--green);
-  border-radius: 999px;
-  padding: 6px 10px;
-  text-decoration: none;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.pill.active {
-  background: var(--green);
-  color: white;
-  border-color: var(--green);
-}
-
-.pill.tag {
-  background: var(--blue-soft);
-  color: var(--blue);
-  border-color: #bfd4ff;
-}
-
-.pill.tag.active {
-  background: var(--blue);
-  color: white;
-  border-color: var(--blue);
-}
-
-.pill.site {
-  background: var(--amber-soft);
-  color: var(--amber);
-  border-color: #fcd9a3;
-}
-
-.pill.site.active {
-  background: var(--amber);
-  color: white;
-  border-color: var(--amber);
-}
-
+/* ---------- Filter buttons ---------- */
 .pill-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 24px;
 }
 
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;            /* big enough to tap with a thumb */
+  padding: 6px 14px;
+  border: 1px solid #b9ddd6;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
 
-/* Card photos: moved here from the <style> block in site.html */
+.pill:hover { background: #cdeae4; }
+
+.pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+/* Source-site buttons and badges are orange so they stand apart */
+.pill.site {
+  background: var(--accent-soft);
+  border-color: #f6d3b0;
+  color: var(--accent);
+}
+
+.pill.site:hover { background: #ffe0bd; }
+
+.pill.site.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* ---------- Post cards ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;   /* one column on phones */
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgba(15, 60, 50, 0.08);
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.card .meta {
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.card p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* Card photos */
 .card img {
   display: block;
   width: 100%;
@@ -143,4 +150,24 @@ h1 {
 
 .card .badges {
   margin-bottom: 8px;
+}
+
+/* The site badge on a card is a label, not a button */
+.card .pill {
+  min-height: 0;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  cursor: default;
+}
+
+.card .pill.site:hover { background: var(--accent-soft); }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 640px) {
+  h1 { font-size: 2.4rem; }
+  .grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 960px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
 }
