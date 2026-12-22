@@ -1,7 +1,7 @@
 // site.js: all the JavaScript for my student wellbeing site.
 // The Loader (loaded from GitHub Pages in site.html) builds the in-browser
 // database. Everything below asks that database questions with SQL and
-// turns the answers into filter buttons and post cards.
+// turns the answers into filter buttons, post cards and a pop-up reader.
 
 // The categories shown as big quick-pick buttons at the top of the page.
 // These are the ones my persona (James) needs most. Budget comes first
@@ -11,6 +11,9 @@ const QUICK_PICKS = ['Budget', 'Active Students', 'Fitness', 'Outdoors', 'Wellbe
 // state remembers what the visitor has chosen. null means "show everything".
 // moreOpen remembers whether the "More filters" panel is open.
 const state = { db: null, siteFilter: null, categoryFilter: null, moreOpen: false };
+
+// The pop-up (dialog) that shows a full post. It is created in setupDialog().
+let dialogEl = null;
 
 // Turns the raw result of a SQL query into a list of ordinary objects.
 function rowsToObjects(result) {
@@ -29,6 +32,45 @@ function firstImageSrc(html) {
   if (!html) return null;
   const match = html.match(/<img\b[^>]*\bsrc="([^"]+)"/i);
   return match ? match[1] : null;
+}
+
+// Makes a card summary: removes HTML tags and WordPress comments, then, if the
+// text is longer than max characters, cuts it back to the last whole word and
+// adds "..." so it never ends in the middle of a word like "Here are som".
+function tidyDescription(text, max) {
+  const clean = (text || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  const wholeWords = lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+  return wholeWords.replace(/[,;:\-–\s]+$/, '') + '…';
+}
+
+// Makes WordPress HTML safe to show inside the pop-up. It removes scripts,
+// embedded frames, forms and styling, strips event attributes such as
+// onclick and any javascript: links, and makes links open in a new tab.
+function sanitiseHtml(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  doc.querySelectorAll('script, style, iframe, object, embed, form, link, meta, base').forEach((el) => el.remove());
+  doc.body.querySelectorAll('*').forEach((el) => {
+    [...el.attributes].forEach((attr) => {
+      const name = attr.name.toLowerCase();
+      const value = attr.value.trim().toLowerCase();
+      const isLink = name === 'href' || name === 'src' || name === 'srcset';
+      const isUnsafeLink = isLink && (value.startsWith('javascript:') || value.startsWith('vbscript:'));
+      if (name.startsWith('on') || name === 'style' || isUnsafeLink) el.removeAttribute(attr.name);
+    });
+    if (el.tagName === 'A') {
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener noreferrer');
+    }
+    if (el.tagName === 'IMG') el.setAttribute('loading', 'lazy');
+  });
+  return doc.body.innerHTML;
 }
 
 // Builds the SQL query for the posts, adding a condition for each filter
@@ -152,6 +194,7 @@ function updateCount(total) {
 }
 
 // Runs the posts query and draws one card for each result.
+// Each card has a "Read more" button that remembers which post it belongs to.
 function renderPosts() {
   const contentEl = document.getElementById('content');
   const { sql, params } = buildQuery();
@@ -165,20 +208,74 @@ function renderPosts() {
 
   contentEl.innerHTML = rows.map((row) => {
     const image = firstImageSrc(row.content);
-    const description = row.excerpt && row.excerpt.trim()
-      ? row.excerpt
-      : (row.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const description = tidyDescription(
+      row.excerpt && row.excerpt.trim() ? row.excerpt : row.content, 170
+    );
+    const title = row.title || '(untitled)';
 
     return `
       <article class="card">
         ${image ? `<img src="${Loader.escapeHtml(image)}" alt="" loading="lazy" />` : ''}
         <div class="badges"><span class="pill site">${Loader.escapeHtml(row.site_title)}</span></div>
-        <h2>${Loader.escapeHtml(row.title || '(untitled)')}</h2>
+        <h2>${Loader.escapeHtml(title)}</h2>
         <div class="meta">${Loader.escapeHtml(Loader.formatDate(row.date))}</div>
         <p>${Loader.escapeHtml(description)}</p>
+        <button type="button" class="read-more"
+          data-site="${Loader.escapeHtml(String(row.site_id))}"
+          data-id="${Loader.escapeHtml(String(row.id))}"
+          aria-label="Read more: ${Loader.escapeHtml(title)}">Read more</button>
       </article>
     `;
   }).join('');
+}
+
+// Creates the pop-up once. It uses the browser's built-in <dialog> element,
+// which keeps keyboard focus inside the pop-up and closes with the Escape key.
+function setupDialog() {
+  dialogEl = document.createElement('dialog');
+  dialogEl.className = 'post-dialog';
+  dialogEl.setAttribute('aria-labelledby', 'dialog-title');
+  dialogEl.innerHTML = `
+    <div class="dialog-header">
+      <div>
+        <h2 id="dialog-title"></h2>
+        <p class="dialog-meta" id="dialog-meta"></p>
+      </div>
+      <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+  `;
+  document.body.appendChild(dialogEl);
+
+  // The close button closes it.
+  dialogEl.querySelector('.dialog-close').addEventListener('click', () => dialogEl.close());
+
+  // Clicking the dark area outside the pop-up closes it too.
+  dialogEl.addEventListener('click', (event) => {
+    if (event.target === dialogEl) dialogEl.close();
+  });
+}
+
+// Looks up one post and shows it in the pop-up.
+// CAST makes the id comparison work whether the id is stored as a number or text.
+function openPost(siteId, postId) {
+  const rows = rowsToObjects(state.db.exec(`
+    SELECT p.title, p.date, p.content, s.title AS site_title
+    FROM posts p
+    JOIN sites s ON s.site_id = p.site_id
+    WHERE p.site_id = ? AND CAST(p.id AS TEXT) = ?
+  `, [siteId, String(postId)]));
+  if (!rows.length) return;
+
+  const post = rows[0];
+  dialogEl.querySelector('#dialog-title').textContent = post.title || '(untitled)';
+  dialogEl.querySelector('#dialog-meta').textContent =
+    `${post.site_title} · ${Loader.formatDate(post.date)}`;
+  dialogEl.querySelector('#dialog-body').innerHTML =
+    sanitiseHtml(post.content) || '<p>This post has no further content.</p>';
+
+  dialogEl.showModal();
+  dialogEl.scrollTop = 0;
 }
 
 // Starts everything: loads the database, applies curation.sql,
@@ -208,6 +305,15 @@ async function startApp() {
       GROUP BY t.name
       ORDER BY count DESC, t.name
     `));
+
+    setupDialog();
+
+    // One listener on the card area handles every "Read more" button,
+    // even though the cards are redrawn whenever a filter changes.
+    document.getElementById('content').addEventListener('click', (event) => {
+      const button = event.target.closest('.read-more');
+      if (button) openPost(button.dataset.site, button.dataset.id);
+    });
 
     renderFilters(sites, categories);
     renderPosts();
