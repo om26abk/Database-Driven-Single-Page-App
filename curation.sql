@@ -87,3 +87,9 @@ VALUES
   ('site3', 458,  9001, 'category'),
   ('site4', 433,  9001, 'category'),
   ('site5', 154,  9001, 'category');
+
+  -- The Basic, Premium and Exclusive Workout Package posts quote "illustrative
+-- project prices" from the original student prototype. They are not real
+-- offers, so they are hidden to avoid misleading a student on a budget.
+UPDATE posts SET isPublic = 0
+WHERE site_id = 'site2' AND id IN (256, 257, 258);
