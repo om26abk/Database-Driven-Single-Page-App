@@ -145,13 +145,13 @@ function renderFilters(sites, categories) {
     <div class="filter-group quick-row">${quickButtons}</div>
     <button type="button" class="more-toggle" id="more-toggle"
       aria-expanded="${state.moreOpen}" aria-controls="more-filters">${moreLabel()}</button>
+    <p class="result-count" id="result-count" aria-live="polite"></p>
     <div class="more-filters" id="more-filters" ${state.moreOpen ? '' : 'hidden'}>
       <p class="filter-label">Source site</p>
       <div class="filter-group">${siteButtons}</div>
       <p class="filter-label">More categories</p>
       <div class="filter-group">${otherButtons}</div>
     </div>
-    <p class="result-count" id="result-count" aria-live="polite"></p>
   `;
 
   // Opening and closing the panel changes the page without redrawing it,
@@ -183,6 +183,16 @@ function renderFilters(sites, categories) {
       const again = [...document.querySelectorAll('#filters .pill')]
         .find((btn) => btn.dataset.kind === kind && btn.dataset.value === value);
       if (again) again.focus();
+
+      // NEW: the filter bar stays stuck to the top of the screen, so a visitor
+      // may have scrolled well down the page when they pick a filter. If the
+      // results start above the bar, scroll back up so the new results begin
+      // just underneath it instead of leaving the visitor halfway down.
+      const bar = document.getElementById('filters');
+      const resultsTop = document.getElementById('content').getBoundingClientRect().top;
+      if (resultsTop < bar.offsetHeight) {
+        window.scrollTo({ top: window.scrollY + resultsTop - bar.offsetHeight - 12 });
+      }
     });
   });
 }
