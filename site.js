@@ -184,7 +184,7 @@ function renderFilters(sites, categories) {
         .find((btn) => btn.dataset.kind === kind && btn.dataset.value === value);
       if (again) again.focus();
 
-      // NEW: the filter bar stays stuck to the top of the screen, so a visitor
+      // The filter bar stays stuck to the top of the screen, so a visitor
       // may have scrolled well down the page when they pick a filter. If the
       // results start above the bar, scroll back up so the new results begin
       // just underneath it instead of leaving the visitor halfway down.
@@ -241,6 +241,8 @@ function renderPosts() {
 
 // Creates the pop-up once. It uses the browser's built-in <dialog> element,
 // which keeps keyboard focus inside the pop-up and closes with the Escape key.
+// The title starts as the word "Post" (not empty) so accessibility checkers
+// never find an empty heading; openPost() replaces it with the real title.
 function setupDialog() {
   dialogEl = document.createElement('dialog');
   dialogEl.className = 'post-dialog';
@@ -248,7 +250,7 @@ function setupDialog() {
   dialogEl.innerHTML = `
     <div class="dialog-header">
       <div>
-        <h2 id="dialog-title"></h2>
+        <h2 id="dialog-title">Post</h2>
         <p class="dialog-meta" id="dialog-meta"></p>
       </div>
       <button type="button" class="dialog-close" aria-label="Close">&times;</button>

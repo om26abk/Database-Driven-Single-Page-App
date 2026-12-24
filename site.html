@@ -12,14 +12,17 @@
     <link rel="stylesheet" href="site.css" />
   </head>
   <body>
+    <!-- Lets keyboard users skip the filters and jump straight to the posts -->
+    <a class="skip-link" href="#content">Skip to the posts</a>
+
     <main>
       <h1>Active on a Budget</h1>
       <div class="subtitle">Free and low-cost ways for University of Hertfordshire students to get active and look after their wellbeing.</div>
-      <div class="status-line" id="status-line">Loading...</div>
+      <div class="status-line" id="status-line" role="status">Loading...</div>
 
-      <div class="pill-row" id="filters"></div>
+      <div class="pill-row" id="filters" role="group" aria-label="Filter the posts"></div>
 
-      <div id="content" class="grid"></div>
+      <div id="content" class="grid" role="region" aria-label="Posts" tabindex="-1"></div>
     </main>
 
     <script src="site.js"></script>

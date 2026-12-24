@@ -18,7 +18,12 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* When a keyboard user tabs to something, leave room above it so it never
+     ends up hidden underneath the sticky filter bar. */
+  scroll-padding-top: 9rem;
+}
 
 body {
   margin: 0;
@@ -32,6 +37,26 @@ main {
   max-width: 1100px;
   margin: 0 auto;
   padding: 24px 16px 48px;
+}
+
+/* ---------- Skip link: invisible until a keyboard user tabs to it ---------- */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: -9999px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 8px;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ---------- Heading area ---------- */
@@ -202,6 +227,11 @@ button.pill:focus-visible,
   display: grid;
   grid-template-columns: 1fr;   /* one column on phones */
   gap: 16px;
+}
+
+/* The posts area can receive focus from the skip link, but needs no outline */
+#content:focus {
+  outline: none;
 }
 
 .card {
