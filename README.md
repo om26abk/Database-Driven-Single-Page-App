@@ -32,6 +32,22 @@ budget, who uses his phone almost all the time. The full persona is in
 | `site-cache.json` | The supplied dataset (not edited) |
 | `sandbox.html` | A tool for practising SQL queries (not part of the site) |
 
+## Testing
+
+- **Accessibility scan:** WAVE reported 0 errors, 0 contrast errors and 0
+  alerts. A later scan found one error, an empty heading in the pop-up, which
+  I fixed by giving the heading default text. The final scan was clean again.
+- **Keyboard:** every filter button, the More filters link and each Read more
+  button can be reached with Tab and used with Enter. The pop-up closes with
+  Escape. A skip link jumps past the filters to the posts, and focus spacing
+  stops the sticky filter bar covering the item being focused.
+- **Phone-sized screen:** checked in Chrome's device mode on an iPhone 12 Pro
+  size (390 pixels wide). The layout is one column, the quick picks form a
+  swipeable strip, and the filter bar stays at the top while scrolling.
+- **Desktop:** checked at normal laptop width with three columns of cards.
+- **Not tested:** a real phone and screen readers. These checks used browser
+  tools only.
+
 ## Running it locally
 
 The page fetches `curation.sql`, so it needs a small local server rather than
