@@ -8,12 +8,52 @@
 // because cost is his main worry. Change this list to change the quick picks.
 const QUICK_PICKS = ['Budget', 'Active Students', 'Fitness', 'Outdoors', 'Wellbeing'];
 
+// The name under which the cookie choice is kept in Local Storage.
+const CONSENT_KEY = 'activeBudgetConsent';
+
 // state remembers what the visitor has chosen. null means "show everything".
 // moreOpen remembers whether the "More filters" panel is open.
 const state = { db: null, siteFilter: null, categoryFilter: null, moreOpen: false };
 
 // The pop-up (dialog) that shows a full post. It is created in setupDialog().
 let dialogEl = null;
+
+// Reads the saved cookie choice. Returns null if there isn't one, or if the
+// browser blocks storage.
+function readConsent() {
+  try {
+    return localStorage.getItem(CONSENT_KEY);
+  } catch (error) {
+    return null;
+  }
+}
+
+// Saves the cookie choice. If storage is blocked, the site still works and
+// the popup will simply ask again on the next visit.
+function saveConsent(choice) {
+  try {
+    localStorage.setItem(CONSENT_KEY, choice);
+  } catch (error) {
+    console.warn('Could not save the cookie choice:', error);
+  }
+}
+
+// Shows the cookie popup only if the visitor has not chosen yet.
+function setupCookieBanner() {
+  const banner = document.getElementById('cookie-banner');
+  const choice = readConsent();
+  if (choice === 'accepted' || choice === 'declined') return;
+
+  banner.hidden = false;
+  banner.querySelectorAll('[data-consent]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saveConsent(button.dataset.consent);
+      banner.hidden = true;
+      // The focused button has gone, so move keyboard focus to the posts.
+      document.getElementById('content').focus({ preventScroll: true });
+    });
+  });
+}
 
 // Turns the raw result of a SQL query into a list of ordinary objects.
 function rowsToObjects(result) {
@@ -335,4 +375,5 @@ async function startApp() {
   }
 }
 
+setupCookieBanner();
 startApp();

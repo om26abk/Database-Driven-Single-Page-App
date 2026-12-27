@@ -15,6 +15,18 @@
     <!-- Lets keyboard users skip the filters and jump straight to the posts -->
     <a class="skip-link" href="#content">Skip to the posts</a>
 
+    <!-- Cookie consent popup. It stays hidden unless site.js finds that no
+         choice has been made yet. It is near the top of the page so keyboard
+         users reach its buttons early. -->
+    <div class="cookie-banner" id="cookie-banner" role="region" aria-labelledby="cookie-title" hidden>
+      <h2 id="cookie-title">Can we remember things on this device?</h2>
+      <p>If you accept, this site can use your browser's storage to remember your saved posts. We don't use tracking or advertising cookies. We remember your choice either way.</p>
+      <div class="cookie-actions">
+        <button type="button" class="cookie-button" data-consent="accepted">Accept</button>
+        <button type="button" class="cookie-button" data-consent="declined">Decline</button>
+      </div>
+    </div>
+
     <main>
       <h1>Active on a Budget</h1>
       <div class="subtitle">Free and low-cost ways for University of Hertfordshire students to get active and look after their wellbeing.</div>
