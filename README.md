@@ -17,6 +17,8 @@ budget, who uses his phone almost all the time. The full persona is in
 - A "More filters" panel holds the remaining source sites and categories
 - A Read more pop-up shows the full post without leaving the page
 - The filter bar stays at the top of the screen while scrolling
+- A cookie consent popup with Accept and Decline, which remembers the choice
+  in Local Storage and does not appear again once chosen
 - Responsive layout designed for phones first
 - Keyboard and screen reader support: skip link, labelled controls, visible focus
 
@@ -36,11 +38,14 @@ budget, who uses his phone almost all the time. The full persona is in
 
 - **Accessibility scan:** WAVE reported 0 errors, 0 contrast errors and 0
   alerts. A later scan found one error, an empty heading in the pop-up, which
-  I fixed by giving the heading default text. The final scan was clean again.
+  I fixed by giving the heading default text. The next scan was clean again.
+  These scans were run before the cookie popup was added.
 - **Keyboard:** every filter button, the More filters link and each Read more
   button can be reached with Tab and used with Enter. The pop-up closes with
   Escape. A skip link jumps past the filters to the posts, and focus spacing
-  stops the sticky filter bar covering the item being focused.
+  stops the sticky filter bar covering the item being focused. The cookie
+  popup's Accept and Decline buttons can also be reached with Tab and used
+  with Enter.
 - **Phone-sized screen:** checked in Chrome's device mode on an iPhone 12 Pro
   size (390 pixels wide). The layout is one column, the quick picks form a
   swipeable strip, and the filter bar stays at the top while scrolling.
