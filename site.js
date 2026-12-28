@@ -8,12 +8,18 @@
 // because cost is his main worry. Change this list to change the quick picks.
 const QUICK_PICKS = ['Budget', 'Active Students', 'Fitness', 'Outdoors', 'Wellbeing'];
 
-// The name under which the cookie choice is kept in Local Storage.
+// The names under which things are kept in Local Storage.
 const CONSENT_KEY = 'activeBudgetConsent';
+const SAVED_KEY = 'activeBudgetSaved';
 
 // state remembers what the visitor has chosen. null means "show everything".
 // moreOpen remembers whether the "More filters" panel is open.
-const state = { db: null, siteFilter: null, categoryFilter: null, moreOpen: false };
+// savedOnly is true while the Saved view is showing.
+const state = { db: null, siteFilter: null, categoryFilter: null, savedOnly: false, moreOpen: false };
+
+// The hearted posts, each stored as "site_id:post_id" because post IDs are
+// only unique within one site.
+let savedPosts = new Set();
 
 // The pop-up (dialog) that shows a full post. It is created in setupDialog().
 let dialogEl = null;
@@ -38,6 +44,42 @@ function saveConsent(choice) {
   }
 }
 
+// Brings back the hearts from an earlier visit, only if cookies were accepted.
+function loadSaved() {
+  if (readConsent() !== 'accepted') return;
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY));
+    if (Array.isArray(list)) savedPosts = new Set(list);
+  } catch (error) {
+    console.warn('Could not read saved posts:', error);
+  }
+}
+
+// Stores the hearts if cookies were accepted. Otherwise makes sure none are kept.
+function storeSaved() {
+  try {
+    if (readConsent() === 'accepted') {
+      localStorage.setItem(SAVED_KEY, JSON.stringify([...savedPosts]));
+    } else {
+      localStorage.removeItem(SAVED_KEY);
+    }
+  } catch (error) {
+    console.warn('Could not store saved posts:', error);
+  }
+}
+
+// Shows the "won't be remembered" note only when it is relevant.
+function updateSaveNote() {
+  const note = document.getElementById('save-note');
+  if (!note) return;
+  note.hidden = readConsent() === 'accepted' || (!savedPosts.size && !state.savedOnly);
+}
+
+// Reads a short message aloud to screen reader users. It is invisible.
+function announce(message) {
+  document.getElementById('announcer').textContent = message;
+}
+
 // Shows the cookie popup only if the visitor has not chosen yet.
 function setupCookieBanner() {
   const banner = document.getElementById('cookie-banner');
@@ -48,6 +90,9 @@ function setupCookieBanner() {
   banner.querySelectorAll('[data-consent]').forEach((button) => {
     button.addEventListener('click', () => {
       saveConsent(button.dataset.consent);
+      // Keep (or remove) any hearts tapped before the choice was made.
+      storeSaved();
+      updateSaveNote();
       banner.hidden = true;
       // The focused button has gone, so move keyboard focus to the posts.
       document.getElementById('content').focus({ preventScroll: true });
@@ -118,6 +163,11 @@ function sanitiseHtml(html) {
 function buildQuery() {
   const clauses = ['p.isPublic = 1'];
   const params = [];
+  if (state.savedOnly) {
+    const marks = [...savedPosts].map(() => '?').join(',');
+    clauses.push(marks ? `(p.site_id || ':' || p.id) IN (${marks})` : '0');
+    params.push(...savedPosts);
+  }
   if (state.siteFilter) {
     clauses.push('p.site_id = ?');
     params.push(state.siteFilter);
@@ -160,10 +210,11 @@ function renderFilters(sites, categories) {
     .filter(Boolean);
   const otherCategories = categories.filter((cat) => !QUICK_PICKS.includes(cat.name));
 
-  const nothingChosen = state.siteFilter === null && state.categoryFilter === null;
+  const nothingChosen = state.siteFilter === null && state.categoryFilter === null && !state.savedOnly;
 
   const quickButtons =
     filterPill('reset', '', 'All posts', nothingChosen, 'quick') +
+    filterPill('saved', '', `♥ Saved (${savedPosts.size})`, state.savedOnly, 'quick') +
     quickCategories.map((cat) => filterPill(
       'category', cat.name, `${cat.name} (${cat.count})`,
       state.categoryFilter === cat.name,
@@ -183,6 +234,7 @@ function renderFilters(sites, categories) {
 
   filtersEl.innerHTML = `
     <div class="filter-group quick-row">${quickButtons}</div>
+    <p class="save-note" id="save-note" hidden>Saved posts will be forgotten when you leave, because cookies are not accepted.</p>
     <button type="button" class="more-toggle" id="more-toggle"
       aria-expanded="${state.moreOpen}" aria-controls="more-filters">${moreLabel()}</button>
     <p class="result-count" id="result-count" aria-live="polite"></p>
@@ -193,6 +245,7 @@ function renderFilters(sites, categories) {
       <div class="filter-group">${otherButtons}</div>
     </div>
   `;
+  updateSaveNote();
 
   // Opening and closing the panel changes the page without redrawing it,
   // so keyboard focus stays on the button.
@@ -210,10 +263,12 @@ function renderFilters(sites, categories) {
     el.addEventListener('click', () => {
       const kind = el.dataset.kind;
       const value = el.dataset.value;
-      if (kind === 'reset') {
+      // The Saved view shows all favourites, so it clears the other filters.
+      if (kind === 'reset' || kind === 'saved') {
         state.siteFilter = null;
         state.categoryFilter = null;
       }
+      state.savedOnly = kind === 'saved' ? !state.savedOnly : false;
       if (kind === 'site') state.siteFilter = state.siteFilter === value ? null : value;
       if (kind === 'category') state.categoryFilter = state.categoryFilter === value ? null : value;
       renderFilters(sites, categories);
@@ -244,7 +299,7 @@ function updateCount(total) {
 }
 
 // Runs the posts query and draws one card for each result.
-// Each card has a "Read more" button that remembers which post it belongs to.
+// Each card has a "Read more" button and a heart button.
 function renderPosts() {
   const contentEl = document.getElementById('content');
   const { sql, params } = buildQuery();
@@ -252,7 +307,9 @@ function renderPosts() {
   updateCount(rows.length);
 
   if (!rows.length) {
-    contentEl.innerHTML = '<p>No posts match this filter.</p>';
+    contentEl.innerHTML = state.savedOnly
+      ? '<p>You have not saved anything yet. Tap the heart on a card to save it.</p>'
+      : '<p>No posts match this filter.</p>';
     return;
   }
 
@@ -262,6 +319,8 @@ function renderPosts() {
       row.excerpt && row.excerpt.trim() ? row.excerpt : row.content, 170
     );
     const title = row.title || '(untitled)';
+    const key = `${row.site_id}:${row.id}`;
+    const isSaved = savedPosts.has(key);
 
     return `
       <article class="card">
@@ -270,13 +329,43 @@ function renderPosts() {
         <h2>${Loader.escapeHtml(title)}</h2>
         <div class="meta">${Loader.escapeHtml(Loader.formatDate(row.date))}</div>
         <p>${Loader.escapeHtml(description)}</p>
-        <button type="button" class="read-more"
-          data-site="${Loader.escapeHtml(String(row.site_id))}"
-          data-id="${Loader.escapeHtml(String(row.id))}"
-          aria-label="Read more: ${Loader.escapeHtml(title)}">Read more</button>
+        <div class="card-actions">
+          <button type="button" class="read-more"
+            data-site="${Loader.escapeHtml(String(row.site_id))}"
+            data-id="${Loader.escapeHtml(String(row.id))}"
+            aria-label="Read more: ${Loader.escapeHtml(title)}">Read more</button>
+          <button type="button" class="heart" data-key="${Loader.escapeHtml(key)}"
+            aria-pressed="${isSaved}"
+            aria-label="Save: ${Loader.escapeHtml(title)}">${isSaved ? '♥' : '♡'}</button>
+        </div>
       </article>
     `;
   }).join('');
+}
+
+// Saves or removes one post when its heart is tapped.
+function toggleSaved(button) {
+  const key = button.dataset.key;
+  const nowSaved = !savedPosts.has(key);
+  if (nowSaved) savedPosts.add(key);
+  else savedPosts.delete(key);
+  storeSaved();
+
+  // Change just this heart and the count, so keyboard focus is not lost.
+  button.setAttribute('aria-pressed', nowSaved);
+  button.textContent = nowSaved ? '♥' : '♡';
+  document.querySelector('#filters [data-kind="saved"]').textContent = `♥ Saved (${savedPosts.size})`;
+  updateSaveNote();
+
+  const reminder = readConsent() === 'accepted' ? '' : ' It will not be remembered after you leave.';
+  announce(nowSaved ? `Post saved.${reminder}` : 'Post removed from saved.');
+
+  // In the Saved view, a removed post should disappear straight away.
+  if (state.savedOnly && !nowSaved) {
+    renderPosts();
+    const next = document.querySelector('#content .heart') || document.getElementById('content');
+    next.focus();
+  }
 }
 
 // Creates the pop-up once. It uses the browser's built-in <dialog> element,
@@ -330,6 +419,15 @@ function openPost(siteId, postId) {
   dialogEl.scrollTop = 0;
 }
 
+// Creates the invisible area that announce() writes into.
+function setupAnnouncer() {
+  const el = document.createElement('div');
+  el.id = 'announcer';
+  el.className = 'visually-hidden';
+  el.setAttribute('role', 'status');
+  document.body.appendChild(el);
+}
+
 // Starts everything: loads the database, applies curation.sql,
 // then draws the filters and the posts.
 async function startApp() {
@@ -360,11 +458,13 @@ async function startApp() {
 
     setupDialog();
 
-    // One listener on the card area handles every "Read more" button,
-    // even though the cards are redrawn whenever a filter changes.
+    // One listener on the card area handles every "Read more" and heart
+    // button, even though the cards are redrawn whenever a filter changes.
     document.getElementById('content').addEventListener('click', (event) => {
       const button = event.target.closest('.read-more');
       if (button) openPost(button.dataset.site, button.dataset.id);
+      const heart = event.target.closest('.heart');
+      if (heart) toggleSaved(heart);
     });
 
     renderFilters(sites, categories);
@@ -375,5 +475,7 @@ async function startApp() {
   }
 }
 
+loadSaved();
+setupAnnouncer();
 setupCookieBanner();
 startApp();
