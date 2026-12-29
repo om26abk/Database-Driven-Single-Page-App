@@ -88,8 +88,33 @@ VALUES
   ('site4', 433,  9001, 'category'),
   ('site5', 154,  9001, 'category');
 
-  -- The Basic, Premium and Exclusive Workout Package posts quote "illustrative
+-- The Basic, Premium and Exclusive Workout Package posts quote "illustrative
 -- project prices" from the original student prototype. They are not real
 -- offers, so they are hidden to avoid misleading a student on a budget.
 UPDATE posts SET isPublic = 0
 WHERE site_id = 'site2' AND id IN (256, 257, 258);
+
+-- Enrichment: Hatfield venues for the "Near me" view. The supplied data has
+-- no map coordinates, so I added them. Prices are only given where I know
+-- them (parks are free, NRG's price comes from the supplied site5 post).
+CREATE TABLE locations (
+  location_id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  price_note TEXT NOT NULL,
+  latitude REAL NOT NULL,
+  longitude REAL NOT NULL
+);
+
+INSERT INTO locations (name, type, price_note, latitude, longitude)
+VALUES
+  ('Hertfordshire Sports Village', 'Sports centre', 'Check prices online', 51.76062, -0.25012),
+  ('Hatfield Swim Centre', 'Swimming pool', 'Check prices online', 51.76202, -0.23148),
+  ('Hatfield Leisure Centre', 'Leisure centre', 'Check prices online', 51.75027, -0.22632),
+  ('Birchwood Leisure Centre', 'Leisure centre', 'Check prices online', 51.77427, -0.22185),
+  ('NRG Gym Hatfield', 'Gym', 'From £24.95 a month', 51.76654, -0.21709),
+  ('PureGym Hatfield', 'Gym', 'Check prices online', 51.76142, -0.24008),
+  ('Ellenbrook Recreation Ground', 'Park', 'Free', 51.75607, -0.24878),
+  ('Roe Hill Park', 'Park', 'Free', 51.75653, -0.23122),
+  ('Millwards Park', 'Park', 'Free', 51.74644, -0.22181),
+  ('Cherry Way Park', 'Park', 'Free', 51.74549, -0.22964);

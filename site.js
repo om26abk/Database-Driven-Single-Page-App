@@ -12,10 +12,17 @@ const QUICK_PICKS = ['Budget', 'Active Students', 'Fitness', 'Outdoors', 'Wellbe
 const CONSENT_KEY = 'activeBudgetConsent';
 const SAVED_KEY = 'activeBudgetSaved';
 
+// Used by "Near me" when the visitor does not share their location.
+const CAMPUS = { latitude: 51.75175, longitude: -0.23997 };
+
 // state remembers what the visitor has chosen. null means "show everything".
 // moreOpen remembers whether the "More filters" panel is open.
-// savedOnly is true while the Saved view is showing.
-const state = { db: null, siteFilter: null, categoryFilter: null, savedOnly: false, moreOpen: false };
+// savedOnly and nearOnly are true while the Saved or Near me view is showing.
+// position is where Near me measures from. It is never stored.
+const state = {
+  db: null, siteFilter: null, categoryFilter: null, savedOnly: false,
+  nearOnly: false, position: null, usingCampus: false, moreOpen: false
+};
 
 // The hearted posts, each stored as "site_id:post_id" because post IDs are
 // only unique within one site.
@@ -210,11 +217,13 @@ function renderFilters(sites, categories) {
     .filter(Boolean);
   const otherCategories = categories.filter((cat) => !QUICK_PICKS.includes(cat.name));
 
-  const nothingChosen = state.siteFilter === null && state.categoryFilter === null && !state.savedOnly;
+  const nothingChosen = state.siteFilter === null && state.categoryFilter === null
+    && !state.savedOnly && !state.nearOnly;
 
   const quickButtons =
     filterPill('reset', '', 'All posts', nothingChosen, 'quick') +
     filterPill('saved', '', `♥ Saved (${savedPosts.size})`, state.savedOnly, 'quick') +
+    filterPill('near', '', '📍 Near me', state.nearOnly, 'quick') +
     quickCategories.map((cat) => filterPill(
       'category', cat.name, `${cat.name} (${cat.count})`,
       state.categoryFilter === cat.name,
@@ -263,14 +272,16 @@ function renderFilters(sites, categories) {
     el.addEventListener('click', () => {
       const kind = el.dataset.kind;
       const value = el.dataset.value;
-      // The Saved view shows all favourites, so it clears the other filters.
-      if (kind === 'reset' || kind === 'saved') {
+      // Saved and Near me are separate views, so they clear the other filters.
+      if (kind === 'reset' || kind === 'saved' || kind === 'near') {
         state.siteFilter = null;
         state.categoryFilter = null;
       }
       state.savedOnly = kind === 'saved' ? !state.savedOnly : false;
+      state.nearOnly = kind === 'near' ? !state.nearOnly : false;
       if (kind === 'site') state.siteFilter = state.siteFilter === value ? null : value;
       if (kind === 'category') state.categoryFilter = state.categoryFilter === value ? null : value;
+      if (state.nearOnly) findPosition();
       renderFilters(sites, categories);
       renderPosts();
 
@@ -292,15 +303,88 @@ function renderFilters(sites, categories) {
   });
 }
 
-// Shows how many posts match the current filters.
-function updateCount(total) {
+// Asks the browser where the visitor is. If they refuse, or it cannot be
+// found, distances are measured from the College Lane campus instead.
+function findPosition() {
+  state.position = null;
+
+  const use = (position, usingCampus) => {
+    state.position = position;
+    state.usingCampus = usingCampus;
+    // The visitor may have left Near me while the browser was still looking.
+    if (!state.nearOnly) return;
+    renderPosts();
+    announce(usingCampus ? 'Showing distances from campus.' : 'Showing distances from your location.');
+  };
+
+  if (!navigator.geolocation) {
+    // Wait a moment so the view is drawn first.
+    setTimeout(() => use(CAMPUS, true), 0);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (result) => use(result.coords, false),
+    () => use(CAMPUS, true),
+    { timeout: 10000 }
+  );
+}
+
+// Straight-line distance in miles between two points (the haversine formula).
+function milesBetween(a, b) {
+  const rad = (degrees) => degrees * Math.PI / 180;
+  const h = Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) *
+    Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(h));
+}
+
+// Draws the venues from the locations table, nearest first.
+function renderVenues() {
+  const contentEl = document.getElementById('content');
+  if (!state.position) {
+    updateCount(0, 'venue');
+    contentEl.innerHTML = '<p>Finding your location… You can choose Block to measure from campus instead.</p>';
+    return;
+  }
+
+  const venues = rowsToObjects(state.db.exec(
+    'SELECT name, type, price_note, latitude, longitude FROM locations'
+  ))
+    .map((venue) => ({ ...venue, miles: milesBetween(state.position, venue) }))
+    .sort((a, b) => a.miles - b.miles);
+  updateCount(venues.length, 'venue');
+
+  const from = state.usingCampus
+    ? 'Your location was not available, so distances are from the College Lane campus.'
+    : 'Distances are from your location, which is not stored.';
+
+  contentEl.innerHTML = `<p style="grid-column: 1 / -1">${from} They are straight-line distances, so walking will be further.</p>` +
+    venues.map((venue) => `
+      <article class="card">
+        <div class="badges"><span class="pill site">${Loader.escapeHtml(venue.type)}</span></div>
+        <h2>${Loader.escapeHtml(venue.name)}</h2>
+        <div class="meta">${venue.miles.toFixed(1)} miles away</div>
+        <p>${Loader.escapeHtml(venue.price_note)}</p>
+        <a class="more-toggle" target="_blank" rel="noopener noreferrer"
+          href="https://www.openstreetmap.org/?mlat=${venue.latitude}&mlon=${venue.longitude}#map=17/${venue.latitude}/${venue.longitude}"
+          aria-label="View ${Loader.escapeHtml(venue.name)} on a map (opens in a new tab)">View on map</a>
+      </article>
+    `).join('');
+}
+
+// Shows how many posts or venues are listed.
+function updateCount(total, word = 'post') {
   const countEl = document.getElementById('result-count');
-  if (countEl) countEl.textContent = total === 1 ? '1 post' : `${total} posts`;
+  if (countEl) countEl.textContent = total === 1 ? `1 ${word}` : `${total} ${word}s`;
 }
 
 // Runs the posts query and draws one card for each result.
 // Each card has a "Read more" button and a heart button.
 function renderPosts() {
+  if (state.nearOnly) {
+    renderVenues();
+    return;
+  }
   const contentEl = document.getElementById('content');
   const { sql, params } = buildQuery();
   const rows = rowsToObjects(state.db.exec(sql, params));
