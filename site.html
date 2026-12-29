@@ -9,6 +9,57 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.js"></script>
     <script src="https://stivb.github.io/wpimport/A2_Sites/loader.js"></script>
 
+    <!-- Light and dark mode. This runs before the page is drawn, so a dark
+         mode visitor never sees a flash of white. -->
+    <script>
+      (function () {
+        const KEY = 'activeBudgetTheme';
+        const root = document.documentElement;
+        let chosen = false;
+
+        function allowed() {
+          try { return localStorage.getItem('activeBudgetConsent') === 'accepted'; }
+          catch (error) { return false; }
+        }
+
+        // Keep the choice only if cookies were accepted.
+        function store() {
+          try {
+            if (!allowed()) localStorage.removeItem(KEY);
+            else if (chosen) localStorage.setItem(KEY, root.dataset.theme);
+          } catch (error) {
+            console.warn('Could not store the colour choice:', error);
+          }
+        }
+
+        let theme = null;
+        try { if (allowed()) theme = localStorage.getItem(KEY); }
+        catch (error) { theme = null; }
+        // With no saved choice, follow the device's own setting.
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.dataset.theme = theme;
+
+        document.addEventListener('DOMContentLoaded', () => {
+          const button = document.getElementById('theme-toggle');
+          button.setAttribute('aria-pressed', root.dataset.theme === 'dark');
+          button.addEventListener('click', () => {
+            const dark = root.dataset.theme !== 'dark';
+            root.dataset.theme = dark ? 'dark' : 'light';
+            button.setAttribute('aria-pressed', dark);
+            chosen = true;
+            store();
+          });
+        });
+
+        // If Accept or Decline is clicked afterwards, update what is stored.
+        document.addEventListener('click', (event) => {
+          if (event.target.closest('[data-consent]')) store();
+        });
+      })();
+    </script>
+
     <link rel="stylesheet" href="site.css" />
   </head>
   <body>
@@ -20,7 +71,7 @@
          users reach its buttons early. -->
     <div class="cookie-banner" id="cookie-banner" role="region" aria-labelledby="cookie-title" hidden>
       <h2 id="cookie-title">Can we remember things on this device?</h2>
-      <p>If you accept, this site can use your browser's storage to remember your saved posts. We don't use tracking or advertising cookies. We remember your choice either way.</p>
+      <p>If you accept, this site can use your browser's storage to remember your saved posts and colour choice. We don't use tracking or advertising cookies. We remember your cookie choice either way.</p>
       <div class="cookie-actions">
         <button type="button" class="cookie-button" data-consent="accepted">Accept</button>
         <button type="button" class="cookie-button" data-consent="declined">Decline</button>
@@ -28,6 +79,7 @@
     </div>
 
     <main>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">🌙 Dark mode</button>
       <h1>Active on a Budget</h1>
       <div class="subtitle">Free and low-cost ways for University of Hertfordshire students to get active and look after their wellbeing.</div>
       <div class="status-line" id="status-line" role="status">Loading...</div>

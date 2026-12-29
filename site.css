@@ -4,6 +4,7 @@
 
 /* ---------- Colours and sizes: change these to change the whole look ---------- */
 :root {
+  color-scheme: light;
   --bg: #f4f9f6;
   --panel: #ffffff;
   --text: #16302b;
@@ -11,9 +12,35 @@
   --border: #d5e5de;
   --primary: #0f766e;        /* teal: headings, category buttons */
   --primary-soft: #e0f2ef;
+  --primary-hover: #cdeae4;
+  --pill-border: #b9ddd6;
   --accent: #c2410c;         /* orange: source-site buttons and badges */
   --accent-soft: #fff0e0;
+  --accent-hover: #ffe0bd;
+  --site-border: #f6d3b0;
+  --on-colour: #ffffff;      /* text on a teal or orange background */
+  --error: #b42318;
   --radius: 14px;
+}
+
+/* Dark mode: the same names with darker backgrounds and lighter colours */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1d1a;
+  --panel: #172a26;
+  --text: #e6f2ee;
+  --muted: #a7c0b9;
+  --border: #2f4a43;
+  --primary: #5eead4;
+  --primary-soft: #1d3a35;
+  --primary-hover: #275048;
+  --pill-border: #35605a;
+  --accent: #fdba74;
+  --accent-soft: #3a2616;
+  --accent-hover: #52361d;
+  --site-border: #7a522e;
+  --on-colour: #0f1d1a;
+  --error: #ffb4ab;
 }
 
 * { box-sizing: border-box; }
@@ -39,6 +66,31 @@ main {
   padding: 24px 16px 48px;
 }
 
+/* ---------- Light and dark mode button ---------- */
+.theme-toggle {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 12px auto;
+  padding: 8px 16px;
+  border: 2px solid var(--primary);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--primary);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-colour);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---------- Skip link: invisible until a keyboard user tabs to it ---------- */
 .skip-link {
   position: absolute;
@@ -48,7 +100,7 @@ main {
   padding: 10px 16px;
   border-radius: 8px;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-colour);
   font-weight: 600;
   text-decoration: none;
 }
@@ -77,9 +129,7 @@ main {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
-.cookie-banner[hidden] {
-  display: none;
-}
+.cookie-banner[hidden] { display: none; }
 
 .cookie-banner h2 {
   margin: 0 0 6px;
@@ -105,14 +155,14 @@ main {
   border: 2px solid var(--primary);
   border-radius: 999px;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-colour);
   font-family: inherit;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.cookie-button:hover { background: #0b5d57; }
+.cookie-button:hover { filter: brightness(0.9); }
 
 .cookie-button:focus-visible {
   outline: 3px solid var(--accent);
@@ -121,13 +171,8 @@ main {
 
 /* While the popup is showing, leave space so it never covers the last card
    or the thing a keyboard user has just tabbed to. */
-html:has(.cookie-banner:not([hidden])) {
-  scroll-padding-bottom: 16rem;
-}
-
-body:has(.cookie-banner:not([hidden])) {
-  padding-bottom: 16rem;
-}
+html:has(.cookie-banner:not([hidden])) { scroll-padding-bottom: 16rem; }
+body:has(.cookie-banner:not([hidden])) { padding-bottom: 16rem; }
 
 /* ---------- Heading area ---------- */
 h1 {
@@ -150,15 +195,14 @@ h1 {
 }
 
 .status-line.error {
-  color: #b42318;
+  color: var(--error);
   font-weight: 600;
 }
 
 /* ---------- Filter bar ---------- */
 /* The whole filter area sticks to the top of the screen while the visitor
-   scrolls through the posts, so a filter can be changed without scrolling
-   back up. The negative side margins stretch its background across the
-   page padding so cards never peek out behind it. */
+   scrolls through the posts. The negative side margins stretch its background
+   across the page padding so cards never peek out behind it. */
 #filters {
   position: sticky;
   top: 0;
@@ -186,7 +230,7 @@ h1 {
   align-items: center;
   min-height: 44px;            /* big enough to tap with a thumb */
   padding: 6px 14px;
-  border: 1px solid #b9ddd6;
+  border: 1px solid var(--pill-border);
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
@@ -195,30 +239,29 @@ h1 {
   user-select: none;
 }
 
-.pill:hover { background: #cdeae4; }
+.pill:hover { background: var(--primary-hover); }
 
 .pill.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-colour);
 }
 
 /* Source-site buttons and badges are orange so they stand apart */
 .pill.site {
   background: var(--accent-soft);
-  border-color: #f6d3b0;
+  border-color: var(--site-border);
   color: var(--accent);
 }
 
-.pill.site:hover { background: #ffe0bd; }
+.pill.site:hover { background: var(--accent-hover); }
 
 .pill.site.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-colour);
 }
 
-/* Filter buttons are real <button> elements, so match the earlier look */
 button.pill {
   font-family: inherit;
   line-height: 1.2;
@@ -276,9 +319,7 @@ button.pill:focus-visible,
   background: var(--panel);
 }
 
-.more-filters[hidden] {
-  display: none;
-}
+.more-filters[hidden] { display: none; }
 
 .filter-label {
   margin: 8px 0;
@@ -298,9 +339,6 @@ button.pill:focus-visible,
 }
 
 /* ---------- Post cards ---------- */
-/* Every card in a row stretches to the same height, so the rows look tidy.
-   The buttons sit directly under the text, and any spare space is left at
-   the bottom of the card. */
 .grid {
   display: grid;
   grid-template-columns: 1fr;   /* one column on phones */
@@ -308,9 +346,7 @@ button.pill:focus-visible,
 }
 
 /* The posts area can receive focus from the skip link, but needs no outline */
-#content:focus {
-  outline: none;
-}
+#content:focus { outline: none; }
 
 .card {
   display: flex;
@@ -337,10 +373,8 @@ button.pill:focus-visible,
 .card p {
   margin: 0;
   font-size: 0.95rem;
-  flex-grow: 0;
 }
 
-/* Card photos */
 .card img {
   display: block;
   width: 100%;
@@ -350,9 +384,7 @@ button.pill:focus-visible,
   margin-bottom: 12px;
 }
 
-.card .badges {
-  margin-bottom: 8px;
-}
+.card .badges { margin-bottom: 8px; }
 
 /* The site badge on a card is a label, not a button */
 .card .pill {
@@ -374,11 +406,11 @@ button.pill:focus-visible,
 }
 
 .read-more {
-  min-height: 44px;           /* big enough to tap with a thumb */
+  min-height: 44px;
   padding: 8px 18px;
   border: 2px solid var(--primary);
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--panel);
   color: var(--primary);
   font-family: inherit;
   font-size: 0.95rem;
@@ -388,7 +420,7 @@ button.pill:focus-visible,
 
 .read-more:hover {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-colour);
 }
 
 .heart {
@@ -397,7 +429,7 @@ button.pill:focus-visible,
   height: 48px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--panel);
   color: var(--accent);
   font-size: 1.6rem;
   line-height: 1;
@@ -409,7 +441,7 @@ button.pill:focus-visible,
 /* A saved heart is filled in, so it differs by shape as well as colour */
 .heart[aria-pressed="true"] {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-colour);
 }
 
 .read-more:focus-visible,
@@ -442,14 +474,10 @@ button.pill:focus-visible,
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
 }
 
-.post-dialog::backdrop {
-  background: rgba(10, 40, 35, 0.65);
-}
+.post-dialog::backdrop { background: rgba(10, 40, 35, 0.65); }
 
 /* Stop the page behind the pop-up from scrolling while it is open */
-body:has(dialog[open]) {
-  overflow: hidden;
-}
+body:has(dialog[open]) { overflow: hidden; }
 
 .dialog-header {
   position: sticky;
@@ -500,13 +528,8 @@ body:has(dialog[open]) {
   border-radius: 8px;
 }
 
-.dialog-body figure {
-  margin: 12px 0;
-}
-
-.dialog-body a {
-  color: var(--primary);
-}
+.dialog-body figure { margin: 12px 0; }
+.dialog-body a { color: var(--primary); }
 
 /* ---------- Small phones: the quick picks become one swipeable strip ---------- */
 @media (max-width: 639px) {
