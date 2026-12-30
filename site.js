@@ -220,15 +220,20 @@ function renderFilters(sites, categories) {
   const nothingChosen = state.siteFilter === null && state.categoryFilter === null
     && !state.savedOnly && !state.nearOnly;
 
+  const quickPill = (cat) => filterPill(
+    'category', cat.name, `${cat.name} (${cat.count})`,
+    state.categoryFilter === cat.name,
+    cat.name === 'Budget' ? 'quick budget' : 'quick'
+  );
+
+  // Budget goes straight after "All posts" so it is visible on a phone
+  // without swiping. Saved and Near me follow it, then the other quick picks.
   const quickButtons =
     filterPill('reset', '', 'All posts', nothingChosen, 'quick') +
+    quickCategories.filter((cat) => cat.name === 'Budget').map(quickPill).join('') +
     filterPill('saved', '', `♥ Saved (${savedPosts.size})`, state.savedOnly, 'quick') +
     filterPill('near', '', '📍 Near me', state.nearOnly, 'quick') +
-    quickCategories.map((cat) => filterPill(
-      'category', cat.name, `${cat.name} (${cat.count})`,
-      state.categoryFilter === cat.name,
-      cat.name === 'Budget' ? 'quick budget' : 'quick'
-    )).join('');
+    quickCategories.filter((cat) => cat.name !== 'Budget').map(quickPill).join('');
 
   const siteButtons = sites.map((site) => filterPill(
     'site', site.site_id, site.title, state.siteFilter === site.site_id, 'site'
