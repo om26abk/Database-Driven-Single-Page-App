@@ -45,14 +45,15 @@ places lookup.
 
 ## Testing
 
-- **Accessibility scan:** WAVE reported 0 errors, 0 contrast errors and 0
-  alerts. A later scan found one error, an empty heading in the pop-up, which
-  I fixed. The next scan was clean. These scans were run before the cookie
-  popup, hearts, dark mode and Near me were added.
-- **Keyboard:** the filter buttons, More filters, Read more, the pop-up, the
-  skip link and the cookie popup buttons were checked with Tab, Enter and Escape.
-- **Phone-sized screen:** checked in Chrome's device mode at 390 pixels wide,
-  before the hearts, dark mode and Near me were added.
+- **Accessibility scan:** the final WAVE scans showed 0 errors, 0 contrast
+  errors and 0 alerts in light mode, dark mode, the Saved view and the Near me
+  view. An earlier scan found an empty heading in the pop-up, which I fixed.
+- **Keyboard:** the Dark mode button, hearts, Saved, Near me and View on map
+  links were checked with Tab and Enter. Filters, Read more, the skip link and
+  the cookie popup were checked earlier, and the pop-up closes with Escape.
+- **Phone-sized screen:** checked in Chrome's device mode on an iPhone 12 Pro
+  size, including the swipeable quick picks, one-column cards, Near me, the
+  Read more pop-up and dark mode.
 - **Desktop:** checked at normal laptop width with three columns of cards.
 - **Not tested:** a real phone and screen readers.
 
